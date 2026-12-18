@@ -59,9 +59,12 @@ VoiceHAT sound card for mic and speaker.
 
 Consequences that are already handled:
 
-- **Square, not wide.** The grid defaults to 44x26 for an 800x800 panel, which
-  fits about 44 characters at a readable size on a 3.4-inch screen. The
-  geometry is still read from the kernel, so a wide panel needs no code change.
+- **Round, not square.** The glass is a circle inscribed in 800x800, so the
+  renderer centres the whole block on the axis, keeps one horizontal offset for
+  every row (so borders and columns stay aligned), picks the largest font whose
+  longest line still fits the chord it has to cross, and never draws into a
+  corner. The grid defaults to 34x26; the geometry still comes from the kernel,
+  so a rectangular panel works with no code change.
 - **Touch, not a keyboard.** `panel/touch.py` reads evdev directly: a tap
   starts a listen, a tap on a row selects it. No extra packages.
 - **VoiceHAT audio.** `MIC_DEVICE` selects the capture device; `arecord -l`
