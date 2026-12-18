@@ -1,0 +1,69 @@
+# OpenUI panel companion
+
+A box on the bench you talk to. It listens, thinks, and answers by drawing an
+interface on a small DSI panel, streaming the screen in as the answer arrives.
+
+```
+you:  "board will not enumerate over usb"
+box:  [ draws a titled screen with three checks, a warning callout and a table ]
+```
+
+OpenUI Lang is the wire format between the model and the glass. The model does
+not return prose to be read aloud; it returns an interface, and the renderer
+paints it. That is the whole idea of this build, in one object.
+
+## What is on the device
+
+| Part | Role |
+| --- | --- |
+| `panel/app.py` | listen, ask, draw: the loop |
+| `panel/fb.py` | framebuffer backend: cell grid to pixels, RGB565 to `/dev/fb0` |
+| `panel/stt.py` | recording and whisper.cpp transcription, on the device |
+| `panel/llm.py` | a streaming client for any OpenAI-compatible endpoint |
+| `panel/responder.py` | built-in answers, so the box still works with no key and no wifi |
+| `library/panel.json` | the component library the model is allowed to use |
+
+The renderer is [openui-tui](https://github.com/iamprithvishetty/openui-tui):
+the same streaming parser and layout engine, with a framebuffer surface added
+for the panel.
+
+## Build it on a Raspberry Pi CM5
+
+Hardware: CM5 on its carrier board, a DSI panel, a USB microphone, power.
+
+```bash
+git clone https://github.com/iamprithvishetty/openui-panel
+cd openui-panel
+./install.sh                     # apt deps, whisper.cpp + model, font, python deps
+export OPENUI_API_KEY=...        # or leave it empty and the box uses built-in answers
+python -m panel.app
+```
+
+`install.sh` builds whisper.cpp with `cmake` and fetches the small English
+model (about 150 MB). Nothing else needs compiling.
+
+### Without the hardware
+
+The same code runs on a laptop and writes PNG frames instead of pixels, which
+is how the demo clip is made:
+
+```bash
+python -m panel.app --simulate "brownout when the radio transmits" --preview out.png
+```
+
+## Panel geometry
+
+The panel size is read from the kernel at startup (`FBIOGET_VSCREENINFO`), and
+the character grid and font are fitted to it, so the same code drives a
+800x480 five-inch panel and a 720x720 square one. If the panel is not at
+`/dev/fb0`, pass `--device`.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Licence
+
+MIT.
