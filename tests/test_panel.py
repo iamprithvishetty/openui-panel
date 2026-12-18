@@ -60,3 +60,13 @@ class LibraryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PromptTests(unittest.TestCase):
+    def test_prompt_names_the_panel_size_and_the_components(self):
+        from panel.app import system_prompt
+        lib = load_library(LIB)
+        prompt = system_prompt(lib, 44, 26)
+        self.assertIn("44 columns by 26 rows", prompt)
+        for name in ("Screen", "Header", "Callout", "Table", "Bullets"):
+            self.assertIn(name, prompt)

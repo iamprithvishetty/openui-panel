@@ -26,12 +26,25 @@ DEFAULT_LIBRARY = HERE.parent / "library" / "panel.json"
 DEFAULT_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
 
-def system_prompt(library) -> str:
-    return library.system_prompt(
-        preamble="You are a bench companion with a small screen. Answer in OpenUI "
-                 "Lang, short: at most eight statements, one screen, no prose.",
-        max_lines=8,
+def system_prompt(library, cols: int = 44, rows: int = 26) -> str:
+    """The prompt the model gets: the library, plus the rules of a small screen."""
+    preamble = (
+        "You are a bench companion. A hardware engineer speaks a symptom out loud "
+        "and you answer with one screen, not with prose.\n"
+        f"The screen is {cols} columns by {rows} rows. Text wraps, so keep every "
+        "label under six words.\n"
+        "Rules for this screen:\n"
+        "- At most eight statements. One Screen, one Header, then at most four "
+        "blocks.\n"
+        "- Lead with what to do, not with what you think. The first block is the "
+        "most likely cause or the first thing to check.\n"
+        "- Tables fit four short columns at most. Prefer Bullets or KV below that.\n"
+        "- Never write a paragraph longer than two lines. The engineer is holding a "
+        "probe, not reading.\n"
+        "- If you are unsure, say what to measure next, with the test point and the "
+        "expected value."
     )
+    return library.system_prompt(preamble=preamble, max_lines=8)
 
 
 class Panel:
@@ -69,9 +82,15 @@ def main(argv=None) -> int:
     p.add_argument("--device", default="/dev/fb0")
     p.add_argument("--preview", help="write each frame as a PNG here")
     p.add_argument("--library", default=str(DEFAULT_LIBRARY))
+    p.add_argument("--prompt", action="store_true", help="print the model prompt and exit")
     args = p.parse_args(argv)
 
     size = tuple(int(v) for v in args.size.lower().split("x")) if args.size else None
+    if args.prompt:
+        lib = load_library(args.library)
+        print(system_prompt(lib, args.cols, args.rows))
+        return 0
+
     panel = Panel(args.cols, args.rows, args.device, args.preview,
                   library=args.library, size=size)
     if args.simulate:
