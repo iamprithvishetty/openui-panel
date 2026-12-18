@@ -13,8 +13,31 @@ import wave
 from dataclasses import dataclass
 
 
+def beep(device: str | None = None, freq: float = 880.0, ms: int = 90) -> None:
+    """A short acknowledgement tone on the speaker, so the box feels alive."""
+    import math
+    import struct as _struct
+    path = tempfile.mktemp(suffix=".wav")
+    rate = 16000
+    frames = int(rate * ms / 1000)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"".join(
+            _struct.pack("<h", int(6000 * math.sin(2 * math.pi * freq * i / rate)))
+            for i in range(frames)))
+    cmd = ["aplay", "-q"]
+    if device:
+        cmd += ["-D", device]
+    cmd.append(path)
+    subprocess.run(cmd, check=False)
+
+
 @dataclass
 class Recorder:
+    # The VoiceHAT card on a CM5 shows up as its own capture device; set
+    # MIC_DEVICE=plughw:CARD=voicehat,DEV=0 if "default" picks the wrong one.
     device: str = os.environ.get("MIC_DEVICE", "default")
     seconds: float = 6.0
     rate: int = 16000

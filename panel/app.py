@@ -35,12 +35,13 @@ def system_prompt(library) -> str:
 
 
 class Panel:
-    def __init__(self, cols=60, rows=22, device="/dev/fb0", preview=None,
-                 font=DEFAULT_FONT, library=DEFAULT_LIBRARY):
+    def __init__(self, cols=44, rows=26, device="/dev/fb0", preview=None,
+                 font=DEFAULT_FONT, library=DEFAULT_LIBRARY, size=None):
         self.cols, self.rows = cols, rows
         self.device, self.preview, self.font = device, preview, font
         self.library = load_library(library)
-        self.geometry: Geometry = read_geometry(device)
+        self.geometry: Geometry = (Geometry(size[0], size[1], 16, size[0] * 2)
+                                   if size else read_geometry(device))
         self.stream = StreamRenderer(self.library, width=cols, height=rows)
 
     def show(self, text: str) -> None:
@@ -62,14 +63,17 @@ class Panel:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="panel.app", description="OpenUI companion for a small panel.")
     p.add_argument("--simulate", help="answer this text with the built-in answers")
-    p.add_argument("--cols", type=int, default=60)
-    p.add_argument("--rows", type=int, default=22)
+    p.add_argument("--cols", type=int, default=44)
+    p.add_argument("--rows", type=int, default=26)
+    p.add_argument("--size", help="override the panel size, e.g. 800x800, for the desk simulator")
     p.add_argument("--device", default="/dev/fb0")
     p.add_argument("--preview", help="write each frame as a PNG here")
     p.add_argument("--library", default=str(DEFAULT_LIBRARY))
     args = p.parse_args(argv)
 
-    panel = Panel(args.cols, args.rows, args.device, args.preview, library=args.library)
+    size = tuple(int(v) for v in args.size.lower().split("x")) if args.size else None
+    panel = Panel(args.cols, args.rows, args.device, args.preview,
+                  library=args.library, size=size)
     if args.simulate:
         panel.answer(args.simulate)
         return 0

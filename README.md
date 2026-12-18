@@ -51,6 +51,26 @@ is how the demo clip is made:
 python -m panel.app --simulate "brownout when the radio transmits" --preview out.png
 ```
 
+## The panel this was built against
+
+Raspberry Pi Compute Module 5 Rev 1.0, Debian 13 (trixie) aarch64, 8 GB, with
+a 3.4-inch Waveshare DSI panel at 800x800 (capacitive touch) and the
+VoiceHAT sound card for mic and speaker.
+
+Consequences that are already handled:
+
+- **Square, not wide.** The grid defaults to 44x26 for an 800x800 panel, which
+  fits about 44 characters at a readable size on a 3.4-inch screen. The
+  geometry is still read from the kernel, so a wide panel needs no code change.
+- **Touch, not a keyboard.** `panel/touch.py` reads evdev directly: a tap
+  starts a listen, a tap on a row selects it. No extra packages.
+- **VoiceHAT audio.** `MIC_DEVICE` selects the capture device; `arecord -l`
+  shows it as the voicehat card. `panel.stt.beep()` uses the same card for a
+  short acknowledgement tone.
+- **Debian 13.** The install script uses a virtualenv, which is required on
+  trixie because system Python refuses pip installs. `python3-pil` is only
+  there for system tools; the app gets Pillow inside the venv.
+
 ## Panel geometry
 
 The panel size is read from the kernel at startup (`FBIOGET_VSCREENINFO`), and
